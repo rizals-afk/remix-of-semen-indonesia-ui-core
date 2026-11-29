@@ -130,13 +130,8 @@ function HomePage() {
       const prevId = prevWarehouseRef.current?.id;
       const currentId = selectedWarehouse?.id;
 
-      // Skip if warehouse hasn't actually changed (compare by ID)
-      if (prevId === currentId) {
-        return;
-      }
-
-      // First load (null → warehouse): load all data progressively
-      if (!initialLoadRef.current && selectedWarehouse) {
+      // First load: load banners, categories, and blogs (independent of warehouse)
+      if (!initialLoadRef.current) {
         // Load banners first (critical for hero section)
         try {
           const bannersResponse = await fetchBanners({ per_page: 99, page: 1, is_website: 1, active: true });
@@ -167,13 +162,12 @@ function HomePage() {
           setBlogsLoading(false);
         }
 
-        // Load products for the default tab (Terlaris)
-        await loadProducts(0);
         initialLoadRef.current = true;
         setLoading(false);
       }
-      // Warehouse change: only reload products
-      else if (initialLoadRef.current && selectedWarehouse) {
+
+      // Load products when warehouse is selected or changes
+      if (selectedWarehouse && prevId !== currentId) {
         await loadProducts(activeTab);
       }
 

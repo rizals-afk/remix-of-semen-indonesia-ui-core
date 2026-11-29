@@ -39,7 +39,9 @@ export function WarehouseSelectorModal({
   useEffect(() => {
     if (!open) return;
     if (selectedLocation?.lat != null && selectedLocation?.long != null) return;
-    getUserLocation().then(setBrowserCoords);
+    // Don't automatically request browser geolocation anymore
+    // User can opt-in to use location if they want
+    setBrowserCoords(null);
   }, [open, selectedLocation]);
 
   // Distance origin: selected customer location first, then browser geolocation
@@ -82,7 +84,7 @@ export function WarehouseSelectorModal({
           per_page: 999,
           page: 1,
           is_active: true,
-          ...(coords ? { lat: coords.lat, long: coords.long } : {}),
+          ...(coords ? { lat: coords.lat, long: coords.long } : { is_default: true }),
         });
         setWarehouses(response.data);
         setFilteredWarehouses(response.data);
@@ -125,7 +127,7 @@ export function WarehouseSelectorModal({
           per_page: 999,
           page: 1,
           is_active: true,
-          ...(coords ? { lat: coords.lat, long: coords.long } : {}),
+          ...(coords ? { lat: coords.lat, long: coords.long } : { is_default: true }),
         });
         setFilteredWarehouses(response.data);
       } catch (err) {
@@ -163,7 +165,7 @@ export function WarehouseSelectorModal({
           page: 1,
           search: searchQuery,
           is_active: true,
-          ...(coords ? { lat: coords.lat, long: coords.long } : {}),
+          ...(coords ? { lat: coords.lat, long: coords.long } : { is_default: true }),
         });
         setWarehouses(response.data);
         setFilteredWarehouses(response.data);

@@ -36,12 +36,8 @@ export function WarehouseProvider({ children }: { children: ReactNode }) {
 
     const loadDefaultWarehouse = async () => {
       try {
-        const userLocation = await getUserLocation();
+        // First try to load default warehouse without location
         const params: any = { per_page: 999, page: 1, is_default: true };
-        if (userLocation) {
-          params.lat = userLocation.lat;
-          params.long = userLocation.long;
-        }
         const response = await fetchWarehouses(params);
         if (response.data && response.data.length > 0) {
           const defaultWarehouse = response.data[0];
