@@ -750,6 +750,7 @@ function CheckoutPage() {
           is_pay_store: isPayStore,
           shipping_address: selectedLocation.address,
           shipping_phone: selectedLocation.phone,
+          customer_location_name: selectedLocation.name,
           customer_location_address: selectedLocation.address,
           customer_location_phone: selectedLocation.phone,
           customer_location_city: selectedLocation.city || "",

@@ -170,6 +170,7 @@ export interface CreateTrxRequest {
   branch_id?: number;
   shipping_address?: string;
   shipping_phone?: string;
+  customer_location_name?: string;
   customer_location_address?: string;
   customer_location_phone?: string;
   customer_location_lat?: number;
@@ -204,6 +205,7 @@ export interface BulkTrxItem {
   notes?: string;
   shipping_address?: string;
   shipping_phone?: string;
+  customer_location_name?: string;
   customer_location_address?: string;
   customer_location_phone?: string;
   customer_location_lat?: number;
