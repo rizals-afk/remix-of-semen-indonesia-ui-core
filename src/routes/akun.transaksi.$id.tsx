@@ -641,6 +641,30 @@ function DetailActions({ trx, onRefresh }: { trx: Trx; onRefresh: () => Promise<
       await loadMidtransSnap(midtransEnv);
       console.log("Midtrans Snap SDK loaded");
 
+      // Create the payment record as soon as the user initiates payment —
+      // Snap callbacks only confirm the outcome, they don't create it.
+      if (!paymentCreatedRef.current) {
+        try {
+          const paymentDate = new Date().toISOString().split('T')[0];
+          await createPayment({
+            trx_id: trx.id,
+            customer_id: trx.customer_id || 0,
+            payment_method: "midtrans",
+            payment_date: paymentDate,
+            total: trx.total.toString(),
+            reference_id: trx.code,
+            reference_type: "midtrans",
+          });
+          paymentCreatedRef.current = true;
+          console.log("Payment record created");
+        } catch (paymentError) {
+          console.error("Failed to create payment record:", paymentError);
+          toast.error("Gagal membuat data pembayaran. Silakan coba lagi.");
+          setIsProcessingPayment(false);
+          return;
+        }
+      }
+
       // Store expiry_time from token response for use in callbacks
       const expiryTime = response.expiry_time;
 
@@ -652,108 +676,13 @@ function DetailActions({ trx, onRefresh }: { trx: Trx; onRefresh: () => Promise<
       (window as any).snap.pay(response.token, {
         onSuccess: async (result: any) => {
           console.log("Snap onSuccess:", result);
-          // Prevent duplicate payment creation
-          if (paymentCreatedRef.current) {
-            console.log("Payment already created, skipping");
-            await onRefresh();
-            return;
-          }
-
-          setIsSavingPayment(true);
-          try {
-            const today = new Date();
-            const paymentDate = today.toISOString().split('T')[0];
-
-            const paymentData = {
-              trx_id: trx.id,
-              customer_id: trx.customer_id || 0,
-              payment_method: "midtrans",
-              payment_date: paymentDate,
-              total: trx.total.toString(),
-              reference_id: trx.code,
-              reference_type: "midtrans",
-              transaction_id: result.transaction_id,
-              gross_amount: result.gross_amount,
-              currency: result.currency,
-              payment_type: result.payment_type,
-              transaction_status: result.transaction_status,
-              fraud_status: result.fraud_status,
-              merchant_id: result.merchant_id,
-              va_number: result.va_numbers?.[0]?.va_number,
-              bank: result.va_numbers?.[0]?.bank,
-              transaction_time: result.transaction_time,
-              settlement_time: result.settlement_time,
-              expiry_date: result.expiry_time,
-            };
-
-            console.log("Payment data:", paymentData);
-
-            // Create payment record
-            await createPayment(paymentData);
-
-            paymentCreatedRef.current = true;
-            console.log("Payment record created successfully");
-            toast.success("Pembayaran berhasil");
-            await onRefresh();
-          } catch (error) {
-            console.error("Failed to create payment record:", error);
-            toast.error("Gagal menyimpan pembayaran. Silakan coba lagi.");
-          } finally {
-            setIsSavingPayment(false);
-          }
+          toast.success("Pembayaran berhasil");
+          await onRefresh();
         },
         onPending: async (result: any) => {
           console.log("Snap onPending:", result);
-          // Prevent duplicate payment creation
-          if (paymentCreatedRef.current) {
-            console.log("Payment already created, skipping");
-            await onRefresh();
-            return;
-          }
-
-          console.log("Creating payment record...");
-          setIsSavingPayment(true);
-          try {
-            // Format today's date as YYYY-MM-DD
-            const today = new Date();
-            const paymentDate = today.toISOString().split('T')[0];
-
-            const paymentData = {
-              trx_id: trx.id,
-              customer_id: trx.customer_id || 0,
-              payment_method: "midtrans",
-              payment_date: paymentDate,
-              total: trx.total.toString(),
-              reference_id: trx.code,
-              reference_type: "midtrans",
-              transaction_id: result.transaction_id,
-              gross_amount: result.gross_amount,
-              currency: result.currency,
-              payment_type: result.payment_type,
-              transaction_status: result.transaction_status,
-              fraud_status: result.fraud_status,
-              merchant_id: result.merchant_id,
-              va_number: result.va_numbers?.[0]?.va_number,
-              bank: result.va_numbers?.[0]?.bank,
-              transaction_time: result.transaction_time,
-              expiry_date: result.expiry_time,
-            };
-
-            console.log("Payment data:", paymentData);
-
-            // Create payment record
-            await createPayment(paymentData);
-
-            paymentCreatedRef.current = true;
-            console.log("Payment record created successfully");
-            toast.success("Pembayaran berhasil disimpan");
-            await onRefresh();
-          } catch (error) {
-            console.error("Failed to create payment record:", error);
-            toast.error("Gagal menyimpan pembayaran. Silakan coba lagi.");
-          } finally {
-            setIsSavingPayment(false);
-          }
+          toast.success("Pembayaran diproses");
+          await onRefresh();
         },
         onError: (result: any) => {
           console.error("Snap onError:", result);
