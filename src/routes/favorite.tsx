@@ -50,7 +50,11 @@ function FavoriteProductsPage() {
         return;
       }
 
-      const response = await fetchFavourites({ page: currentPage, per_page: 12 });
+      const response = await fetchFavourites({
+        page: currentPage,
+        per_page: 12,
+        branch_id: selectedWarehouse?.id,
+      });
       setFavourites(response.data);
       setTotalPages(response.last_page);
       setTotal(response.total);
@@ -64,7 +68,7 @@ function FavoriteProductsPage() {
 
   useEffect(() => {
     loadFavourites(page);
-  }, [page]);
+  }, [page, selectedWarehouse?.id]);
 
   const transformedProducts = favourites.map((fav) =>
     transformProductToCard(fav.product, selectedWarehouse?.name, undefined, selectedWarehouse?.id)

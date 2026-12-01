@@ -43,20 +43,26 @@ export interface FavouriteListResponse {
 export interface FetchFavouritesParams {
   page?: number;
   per_page?: number;
+  branch_id?: string | number;
 }
 
-export async function toggleFavourite(productId: string): Promise<FavouriteResponse> {
+export async function toggleFavourite(productId: string, branchId?: string | number): Promise<FavouriteResponse> {
   return apiFetch<FavouriteResponse>(`/favourites/${productId}/toggle`, {
     method: "POST",
+    body: branchId ? JSON.stringify({ branch_id: branchId }) : undefined,
   });
 }
 
 export async function fetchFavourites(params: FetchFavouritesParams = {}): Promise<FavouriteListResponse> {
-  const { page = 1, per_page = 15 } = params;
+  const { page = 1, per_page = 15, branch_id } = params;
   const queryParams = new URLSearchParams({
     page: page.toString(),
     per_page: per_page.toString(),
   });
+
+  if (branch_id) {
+    queryParams.append("branch_id", String(branch_id));
+  }
 
   return apiFetch<FavouriteListResponse>(`/favourites?${queryParams.toString()}`);
 }
