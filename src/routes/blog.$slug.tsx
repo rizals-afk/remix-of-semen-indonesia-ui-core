@@ -6,6 +6,7 @@ import { ALL_PRODUCTS } from "@/data/catalog";
 import { getPostBySlug, relatedPosts, tagSlug, type BlogArticle } from "@/data/blog";
 import { fetchBlogProducts, fetchBlogs, type BlogProduct } from "@/lib/api/blog";
 import { useState, useEffect } from "react";
+import { useWarehouse } from "@/store/warehouse";
 
 export const Route = createFileRoute("/blog/$slug")({
   head: ({ params }) => ({
@@ -24,12 +25,14 @@ function BlogDetailPage() {
   const [relatedBlogs, setRelatedBlogs] = useState<any[]>([]);
   const [blogProducts, setBlogProducts] = useState<BlogProduct[]>([]);
   const [loading, setLoading] = useState(true);
+  const { selectedWarehouse, isResolving } = useWarehouse();
 
   // Fetch related blogs (per_page: 4, page: 1)
   useEffect(() => {
+    if (isResolving) return;
     const loadRelatedBlogs = async () => {
       try {
-        const response = await fetchBlogs({ per_page: 4, page: 1, is_active: true });
+        const response = await fetchBlogs({ per_page: 4, page: 1, is_active: true, branch_id: selectedWarehouse?.id });
         console.log("Related blogs API response:", response);
         setRelatedBlogs(response.data);
       } catch (error) {
@@ -40,16 +43,17 @@ function BlogDetailPage() {
       }
     };
     loadRelatedBlogs();
-  }, [post.slug]);
+  }, [post.slug, selectedWarehouse?.id, isResolving]);
 
   // Fetch blog products (using blog_id from post if available, or use a default)
   useEffect(() => {
+    if (isResolving) return;
     const loadBlogProducts = async () => {
       try {
         // Use post.id as blog_id, or fallback to a default if needed
         const blogId = post.id || "16";
         console.log("Fetching blog products with blog_id:", blogId);
-        const response = await fetchBlogProducts({ per_page: 15, page: 1, blog_id: blogId });
+        const response = await fetchBlogProducts({ per_page: 15, page: 1, blog_id: blogId, branch_id: selectedWarehouse?.id });
         console.log("Blog products API response:", response);
         setBlogProducts(response.data);
       } catch (error) {
@@ -61,7 +65,7 @@ function BlogDetailPage() {
       }
     };
     loadBlogProducts();
-  }, [post.id]);
+  }, [post.id, selectedWarehouse?.id, isResolving]);
 
   return (
     <MainLayout user={{ name: "Auliya Gita Ananda" }}>

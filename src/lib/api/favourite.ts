@@ -52,6 +52,14 @@ export async function toggleFavourite(productId: string): Promise<FavouriteRespo
   });
 }
 
+export interface FavouritesCountResponse {
+  count: number;
+}
+
+export async function fetchFavouritesCount(): Promise<FavouritesCountResponse> {
+  return apiFetch<FavouritesCountResponse>("/favourites/count");
+}
+
 export async function fetchFavourites(params: FetchFavouritesParams = {}): Promise<FavouriteListResponse> {
   const { page = 1, per_page = 15, branch_id } = params;
   const queryParams = new URLSearchParams({

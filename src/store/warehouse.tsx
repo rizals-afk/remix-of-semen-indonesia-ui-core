@@ -8,6 +8,8 @@ interface WarehouseContextValue {
   selectedWarehouse: Warehouse | null;
   setSelectedWarehouse: (warehouse: Warehouse | null) => void;
   clearSelectedWarehouse: () => void;
+  /** True while the initial warehouse resolution (storage + default fetch) is in flight. */
+  isResolving: boolean;
 }
 
 const WarehouseContext = createContext<WarehouseContextValue | null>(null);
@@ -16,6 +18,7 @@ const STORAGE_KEY = WAREHOUSE_STORAGE_KEY;
 export function WarehouseProvider({ children }: { children: ReactNode }) {
   const [selectedWarehouse, setSelectedWarehouseState] = useState<Warehouse | null>(null);
   const [hasLoadedFromStorage, setHasLoadedFromStorage] = useState(false);
+  const [isResolving, setIsResolving] = useState(true);
 
   // Load selected warehouse from localStorage on mount
   useEffect(() => {
@@ -32,7 +35,15 @@ export function WarehouseProvider({ children }: { children: ReactNode }) {
 
   // Auto-select default warehouse if no warehouse is selected after loading from storage
   useEffect(() => {
-    if (!hasLoadedFromStorage || selectedWarehouse || typeof window === "undefined") return;
+    if (!hasLoadedFromStorage) return;
+    if (selectedWarehouse) {
+      setIsResolving(false);
+      return;
+    }
+    if (typeof window === "undefined") {
+      setIsResolving(false);
+      return;
+    }
 
     const loadDefaultWarehouse = async () => {
       try {
@@ -45,6 +56,8 @@ export function WarehouseProvider({ children }: { children: ReactNode }) {
         }
       } catch (error) {
         console.error("Error loading default warehouse:", error);
+      } finally {
+        setIsResolving(false);
       }
     };
 
@@ -81,7 +94,8 @@ export function WarehouseProvider({ children }: { children: ReactNode }) {
     selectedWarehouse,
     setSelectedWarehouse,
     clearSelectedWarehouse,
-  }), [selectedWarehouse, setSelectedWarehouse, clearSelectedWarehouse]);
+    isResolving,
+  }), [selectedWarehouse, setSelectedWarehouse, clearSelectedWarehouse, isResolving]);
 
   return <WarehouseContext.Provider value={value}>{children}</WarehouseContext.Provider>;
 }

@@ -10,7 +10,7 @@ import { useUser } from "@/store/user";
 import { useNotification } from "@/store/notification";
 import { WarehouseSelectorModal } from "@/components/warehouse/WarehouseSelectorModal";
 import { CustomerLocationSelectorModal } from "@/components/account/CustomerLocationSelectorModal";
-import { fetchFavourites, FAVOURITE_TOGGLED_EVENT } from "@/lib/api/favourite";
+import { fetchFavouritesCount, FAVOURITE_TOGGLED_EVENT } from "@/lib/api/favourite";
 
 const FAVOURITE_COUNT_KEY = "bm_favourite_count";
 
@@ -56,11 +56,11 @@ export function SiteHeader() {
       return;
     }
     let cancelled = false;
-    fetchFavourites({ per_page: 1 })
+    fetchFavouritesCount()
       .then((res) => {
         if (cancelled) return;
-        setFavouriteCount(res.total);
-        window.localStorage.setItem(FAVOURITE_COUNT_KEY, String(res.total));
+        setFavouriteCount(res.count);
+        window.localStorage.setItem(FAVOURITE_COUNT_KEY, String(res.count));
       })
       .catch(() => {});
     return () => {

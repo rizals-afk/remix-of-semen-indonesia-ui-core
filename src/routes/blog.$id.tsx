@@ -6,6 +6,7 @@ import { Breadcrumbs } from "@/components/common/Breadcrumbs";
 import { BlogRelatedItem } from "@/components/blog/BlogListCard";
 import { ProductCard } from "@/components/product/ProductCard";
 import { fetchBlogById, fetchBlogs, type Blog } from "@/lib/api/blog";
+import { useWarehouse } from "@/store/warehouse";
 
 export const Route = createFileRoute("/blog/$id")({
   component: BlogDetailPage,
@@ -13,14 +14,16 @@ export const Route = createFileRoute("/blog/$id")({
 
 function BlogDetailPage() {
   const { id } = Route.useParams();
+  const { selectedWarehouse, isResolving } = useWarehouse();
   const [blog, setBlog] = useState<Blog | null>(null);
   const [relatedBlogs, setRelatedBlogs] = useState<Blog[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (isResolving) return;
     const loadBlog = async () => {
       try {
-        const data = await fetchBlogById(id);
+        const data = await fetchBlogById(id, selectedWarehouse?.id);
         setBlog(data);
       } catch (error) {
         console.error("Failed to load blog:", error);
@@ -30,13 +33,14 @@ function BlogDetailPage() {
     };
 
     loadBlog();
-  }, [id]);
+  }, [id, selectedWarehouse?.id, isResolving]);
 
   // Fetch related blogs (per_page: 4, page: 1)
   useEffect(() => {
+    if (isResolving) return;
     const loadRelatedBlogs = async () => {
       try {
-        const response = await fetchBlogs({ per_page: 4, page: 1, is_active: true });
+        const response = await fetchBlogs({ per_page: 4, page: 1, is_active: true, branch_id: selectedWarehouse?.id });
         console.log("Related blogs API response:", response);
         setRelatedBlogs(response.data);
       } catch (error) {
@@ -44,7 +48,7 @@ function BlogDetailPage() {
       }
     };
     loadRelatedBlogs();
-  }, []);
+  }, [selectedWarehouse?.id, isResolving]);
 
   // Map blog_products to product card format, grouped by product ID
   const mappedProducts = (() => {

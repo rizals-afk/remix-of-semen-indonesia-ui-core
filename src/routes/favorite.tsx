@@ -19,7 +19,7 @@ export const Route = createFileRoute("/favorite")({
 });
 
 function FavoriteProductsPage() {
-  const { selectedWarehouse } = useWarehouse();
+  const { selectedWarehouse, isResolving } = useWarehouse();
   const [favourites, setFavourites] = useState<Favourite[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
@@ -67,8 +67,10 @@ function FavoriteProductsPage() {
   };
 
   useEffect(() => {
+    // Wait for warehouse resolution so branch_id is included on the first call
+    if (isResolving) return;
     loadFavourites(page);
-  }, [page, selectedWarehouse?.id]);
+  }, [page, selectedWarehouse?.id, isResolving]);
 
   const transformedProducts = favourites.map((fav) =>
     transformProductToCard(fav.product, selectedWarehouse?.name, undefined, selectedWarehouse?.id)

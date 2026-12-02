@@ -106,10 +106,11 @@ export interface FetchBlogsParams {
   is_active?: boolean;
   sort_by?: string;
   sort_order?: string;
+  branch_id?: string | number;
 }
 
 export async function fetchBlogs(params: FetchBlogsParams = {}): Promise<BlogListResponse> {
-  const { page = 1, per_page = 10, search, tag, is_active, sort_by = 'created_at', sort_order = 'desc' } = params;
+  const { page = 1, per_page = 10, search, tag, is_active, sort_by = 'created_at', sort_order = 'desc', branch_id } = params;
   const queryParams = new URLSearchParams({
     page: page.toString(),
     per_page: per_page.toString(),
@@ -129,11 +130,20 @@ export async function fetchBlogs(params: FetchBlogsParams = {}): Promise<BlogLis
     queryParams.append("is_active", is_active.toString());
   }
 
+  if (branch_id) {
+    queryParams.append("branch_id", String(branch_id));
+  }
+
   return apiFetch<BlogListResponse>(`/blogs?${queryParams.toString()}`);
 }
 
-export async function fetchBlogById(id: string): Promise<Blog> {
-  return apiFetch<Blog>(`/blogs/${id}`);
+export async function fetchBlogById(id: string, branchId?: string | number): Promise<Blog> {
+  const queryParams = new URLSearchParams();
+  if (branchId) {
+    queryParams.append("branch_id", String(branchId));
+  }
+  const qs = queryParams.toString();
+  return apiFetch<Blog>(`/blogs/${id}${qs ? `?${qs}` : ""}`);
 }
 
 export interface BlogProduct {
@@ -159,15 +169,20 @@ export interface FetchBlogProductsParams {
   page?: number;
   per_page?: number;
   blog_id: string;
+  branch_id?: string | number;
 }
 
 export async function fetchBlogProducts(params: FetchBlogProductsParams): Promise<BlogProductsResponse> {
-  const { page = 1, per_page = 15, blog_id } = params;
+  const { page = 1, per_page = 15, blog_id, branch_id } = params;
   const queryParams = new URLSearchParams({
     page: page.toString(),
     per_page: per_page.toString(),
     blog_id: blog_id,
   });
+
+  if (branch_id) {
+    queryParams.append("branch_id", String(branch_id));
+  }
 
   return apiFetch<BlogProductsResponse>(`/blog-products?${queryParams.toString()}`);
 }

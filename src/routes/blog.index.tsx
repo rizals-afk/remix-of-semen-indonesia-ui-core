@@ -6,6 +6,7 @@ import { BlogListCard } from "@/components/blog/BlogListCard";
 import { Pagination } from "@/components/common/Pagination";
 import { fetchBlogs } from "@/lib/api/blog";
 import { getCurrentUserFromStorage } from "@/lib/auth";
+import { useWarehouse } from "@/store/warehouse";
 
 export const Route = createFileRoute("/blog/")({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -23,11 +24,13 @@ function BlogIndexPage() {
   const { q = "", tag, page = 1 } = Route.useSearch();
   const navigate = useNavigate({ from: "/blog/" });
   const user = getCurrentUserFromStorage();
+  const { selectedWarehouse, isResolving } = useWarehouse();
   const [blogs, setBlogs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [totalPages, setTotalPages] = useState(1);
 
   useEffect(() => {
+    if (isResolving) return;
     const loadBlogs = async () => {
       setLoading(true);
       try {
@@ -37,6 +40,7 @@ function BlogIndexPage() {
           search: q || undefined,
           tag: tag || undefined,
           is_active: true,
+          branch_id: selectedWarehouse?.id,
         });
         setBlogs(response.data);
         setTotalPages(Math.max(1, Math.ceil(response.total / PAGE_SIZE)));
@@ -49,7 +53,7 @@ function BlogIndexPage() {
     };
 
     loadBlogs();
-  }, [page, q, tag]);
+  }, [page, q, tag, selectedWarehouse?.id, isResolving]);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
