@@ -46,10 +46,9 @@ export interface FetchFavouritesParams {
   branch_id?: string | number;
 }
 
-export async function toggleFavourite(productId: string, branchId?: string | number): Promise<FavouriteResponse> {
+export async function toggleFavourite(productId: string): Promise<FavouriteResponse> {
   return apiFetch<FavouriteResponse>(`/favourites/${productId}/toggle`, {
     method: "POST",
-    body: branchId ? JSON.stringify({ branch_id: branchId }) : undefined,
   });
 }
 

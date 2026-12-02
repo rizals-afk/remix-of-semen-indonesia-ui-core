@@ -392,7 +392,7 @@ function ProductDetailPage() {
     window.dispatchEvent(new CustomEvent(FAVOURITE_TOGGLED_EVENT, { detail: { favourited: nextFavourited } }));
     setIsTogglingFavourite(true);
     try {
-      await toggleFavourite(product.id, headerWarehouse?.id);
+      await toggleFavourite(product.id);
       toast.success(nextFavourited ? "Produk ditambahkan ke favorit." : "Produk dihapus dari favorit.");
     } catch (error) {
       console.error("Failed to toggle favourite:", error);
