@@ -32,6 +32,8 @@ import { Route as DaftarIndexRouteImport } from './routes/daftar.index'
 import { Route as CheckoutIndexRouteImport } from './routes/checkout.index'
 import { Route as BlogIndexRouteImport } from './routes/blog.index'
 import { Route as AkunIndexRouteImport } from './routes/akun.index'
+import { Route as SitemapXmlRouteImport } from './routes/sitemap.xml'
+import { Route as RobotsTxtRouteImport } from './routes/robots.txt'
 import { Route as ResetPasswordSuksesRouteImport } from './routes/reset-password.sukses'
 import { Route as ResetPasswordCekEmailRouteImport } from './routes/reset-password.cek-email'
 import { Route as ProdukSlugRouteImport } from './routes/produk.$slug'
@@ -177,6 +179,16 @@ const AkunIndexRoute = AkunIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => AkunRoute,
+} as any)
+const SitemapXmlRoute = SitemapXmlRouteImport.update({
+  id: '/sitemap/xml',
+  path: '/sitemap/xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RobotsTxtRoute = RobotsTxtRouteImport.update({
+  id: '/robots/txt',
+  path: '/robots/txt',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ResetPasswordSuksesRoute = ResetPasswordSuksesRouteImport.update({
   id: '/reset-password/sukses',
@@ -373,6 +385,8 @@ export interface FileRoutesByFullPath {
   '/produk/$slug': typeof ProdukSlugRoute
   '/reset-password/cek-email': typeof ResetPasswordCekEmailRoute
   '/reset-password/sukses': typeof ResetPasswordSuksesRoute
+  '/robots/txt': typeof RobotsTxtRoute
+  '/sitemap/xml': typeof SitemapXmlRoute
   '/akun/': typeof AkunIndexRoute
   '/blog/': typeof BlogIndexRoute
   '/checkout/': typeof CheckoutIndexRoute
@@ -427,6 +441,8 @@ export interface FileRoutesByTo {
   '/produk/$slug': typeof ProdukSlugRoute
   '/reset-password/cek-email': typeof ResetPasswordCekEmailRoute
   '/reset-password/sukses': typeof ResetPasswordSuksesRoute
+  '/robots/txt': typeof RobotsTxtRoute
+  '/sitemap/xml': typeof SitemapXmlRoute
   '/akun': typeof AkunIndexRoute
   '/blog': typeof BlogIndexRoute
   '/checkout': typeof CheckoutIndexRoute
@@ -483,6 +499,8 @@ export interface FileRoutesById {
   '/produk/$slug': typeof ProdukSlugRoute
   '/reset-password/cek-email': typeof ResetPasswordCekEmailRoute
   '/reset-password/sukses': typeof ResetPasswordSuksesRoute
+  '/robots/txt': typeof RobotsTxtRoute
+  '/sitemap/xml': typeof SitemapXmlRoute
   '/akun/': typeof AkunIndexRoute
   '/blog/': typeof BlogIndexRoute
   '/checkout/': typeof CheckoutIndexRoute
@@ -540,6 +558,8 @@ export interface FileRouteTypes {
     | '/produk/$slug'
     | '/reset-password/cek-email'
     | '/reset-password/sukses'
+    | '/robots/txt'
+    | '/sitemap/xml'
     | '/akun/'
     | '/blog/'
     | '/checkout/'
@@ -594,6 +614,8 @@ export interface FileRouteTypes {
     | '/produk/$slug'
     | '/reset-password/cek-email'
     | '/reset-password/sukses'
+    | '/robots/txt'
+    | '/sitemap/xml'
     | '/akun'
     | '/blog'
     | '/checkout'
@@ -649,6 +671,8 @@ export interface FileRouteTypes {
     | '/produk/$slug'
     | '/reset-password/cek-email'
     | '/reset-password/sukses'
+    | '/robots/txt'
+    | '/sitemap/xml'
     | '/akun/'
     | '/blog/'
     | '/checkout/'
@@ -698,6 +722,8 @@ export interface RootRouteChildren {
   ProdukSlugRoute: typeof ProdukSlugRoute
   ResetPasswordCekEmailRoute: typeof ResetPasswordCekEmailRoute
   ResetPasswordSuksesRoute: typeof ResetPasswordSuksesRoute
+  RobotsTxtRoute: typeof RobotsTxtRoute
+  SitemapXmlRoute: typeof SitemapXmlRoute
   BlogIndexRoute: typeof BlogIndexRoute
   CheckoutIndexRoute: typeof CheckoutIndexRoute
   DaftarIndexRoute: typeof DaftarIndexRoute
@@ -869,6 +895,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/akun/'
       preLoaderRoute: typeof AkunIndexRouteImport
       parentRoute: typeof AkunRoute
+    }
+    '/sitemap/xml': {
+      id: '/sitemap/xml'
+      path: '/sitemap/xml'
+      fullPath: '/sitemap/xml'
+      preLoaderRoute: typeof SitemapXmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/robots/txt': {
+      id: '/robots/txt'
+      path: '/robots/txt'
+      fullPath: '/robots/txt'
+      preLoaderRoute: typeof RobotsTxtRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/reset-password/sukses': {
       id: '/reset-password/sukses'
@@ -1148,6 +1188,8 @@ const rootRouteChildren: RootRouteChildren = {
   ProdukSlugRoute: ProdukSlugRoute,
   ResetPasswordCekEmailRoute: ResetPasswordCekEmailRoute,
   ResetPasswordSuksesRoute: ResetPasswordSuksesRoute,
+  RobotsTxtRoute: RobotsTxtRoute,
+  SitemapXmlRoute: SitemapXmlRoute,
   BlogIndexRoute: BlogIndexRoute,
   CheckoutIndexRoute: CheckoutIndexRoute,
   DaftarIndexRoute: DaftarIndexRoute,
