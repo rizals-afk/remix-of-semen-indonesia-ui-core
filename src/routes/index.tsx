@@ -77,7 +77,7 @@ const TABS = ["Terlaris", "Flash Sale", "Baru Masuk"] as const;
 
 function HomePage() {
   const user = getCurrentUserFromStorage();
-  const { selectedWarehouse } = useWarehouse();
+  const { selectedWarehouse, isResolving } = useWarehouse();
   const [categories, setCategories] = useState<ProductCategory[]>([]);
   const [featuredProducts, setFeaturedProducts] = useState<any[]>([]);
   const [blogs, setBlogs] = useState<any[]>([]);
@@ -131,7 +131,7 @@ function HomePage() {
       const currentId = selectedWarehouse?.id;
 
       // First load: load banners, categories, and blogs (independent of warehouse)
-      if (!initialLoadRef.current) {
+      if (!initialLoadRef.current && !isResolving) {
         // Load banners first (critical for hero section)
         try {
           const bannersResponse = await fetchBanners({ per_page: 99, page: 1, is_website: 1, active: true });
@@ -162,12 +162,17 @@ function HomePage() {
           setBlogsLoading(false);
         }
 
+        // Load products for the default tab (Terlaris)
+        if (selectedWarehouse) {
+          await loadProducts(0);
+        }
+
         initialLoadRef.current = true;
         setLoading(false);
       }
 
-      // Load products when warehouse is selected or changes
-      if (selectedWarehouse && prevId !== currentId) {
+      // Load products when warehouse changes (not on first load)
+      if (selectedWarehouse && prevId !== currentId && !isResolving && initialLoadRef.current) {
         await loadProducts(activeTab);
       }
 
@@ -175,7 +180,7 @@ function HomePage() {
     };
 
     loadData();
-  }, [selectedWarehouse]);
+  }, [selectedWarehouse, isResolving]);
 
   // Manual autoplay implementation
   useEffect(() => {
