@@ -81,8 +81,14 @@ export function AddressModal({ open, onOpenChange, addressToEdit, onSuccess }: A
 
   const save = async () => {
     // Validate required fields
-    if (!form.recipient || !form.phone || !form.street) {
+    if (!form.recipient || !form.phone || !form.street || !form.city || !form.postalCode) {
       toast.error("Mohon lengkapi semua field");
+      return;
+    }
+
+    // Validate postal code - must be exactly 5 digits
+    if (!/^\d{5}$/.test(form.postalCode)) {
+      toast.error("Kode pos harus 5 digit angka");
       return;
     }
 
