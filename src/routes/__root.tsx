@@ -110,6 +110,19 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: faviconUrl,
       },
     ],
+    scripts: [
+      {
+        src: "https://www.googletagmanager.com/gtm.js?id=GTM-5H74LM3L",
+        async: true,
+      },
+      {
+        innerHTML: `
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+        `,
+      },
+    ],
   }),
   shellComponent: RootShell,
   component: RootComponent,
