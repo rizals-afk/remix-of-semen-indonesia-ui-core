@@ -26,6 +26,7 @@ import { Route as SyaratRouteImport } from './routes/syarat'
 import { Route as TentangRouteImport } from './routes/tentang'
 import { Route as WishlistRouteImport } from './routes/wishlist'
 import { Route as AkunIndexRouteImport } from './routes/akun.index'
+import { Route as AkunAffiliateRouteImport } from './routes/akun.affiliate'
 import { Route as AkunAktivasiGagalRouteImport } from './routes/akun.aktivasi-gagal'
 import { Route as AkunAktivasiSuksesRouteImport } from './routes/akun.aktivasi-sukses'
 import { Route as AkunAlamatRouteImport } from './routes/akun.alamat'
@@ -148,6 +149,11 @@ const WishlistRoute = WishlistRouteImport.update({
 const AkunIndexRoute = AkunIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AkunRoute,
+} as any)
+const AkunAffiliateRoute = AkunAffiliateRouteImport.update({
+  id: '/affiliate',
+  path: '/affiliate',
   getParentRoute: () => AkunRoute,
 } as any)
 const AkunAktivasiGagalRoute = AkunAktivasiGagalRouteImport.update({
@@ -358,6 +364,7 @@ export interface FileRoutesByFullPath {
   '/syarat': typeof SyaratRoute
   '/tentang': typeof TentangRoute
   '/wishlist': typeof WishlistRoute
+  '/akun/affiliate': typeof AkunAffiliateRoute
   '/akun/aktivasi-gagal': typeof AkunAktivasiGagalRoute
   '/akun/aktivasi-sukses': typeof AkunAktivasiSuksesRoute
   '/akun/alamat': typeof AkunAlamatRoute
@@ -414,6 +421,7 @@ export interface FileRoutesByTo {
   '/syarat': typeof SyaratRoute
   '/tentang': typeof TentangRoute
   '/wishlist': typeof WishlistRoute
+  '/akun/affiliate': typeof AkunAffiliateRoute
   '/akun/aktivasi-gagal': typeof AkunAktivasiGagalRoute
   '/akun/aktivasi-sukses': typeof AkunAktivasiSuksesRoute
   '/akun/alamat': typeof AkunAlamatRoute
@@ -472,6 +480,7 @@ export interface FileRoutesById {
   '/syarat': typeof SyaratRoute
   '/tentang': typeof TentangRoute
   '/wishlist': typeof WishlistRoute
+  '/akun/affiliate': typeof AkunAffiliateRoute
   '/akun/aktivasi-gagal': typeof AkunAktivasiGagalRoute
   '/akun/aktivasi-sukses': typeof AkunAktivasiSuksesRoute
   '/akun/alamat': typeof AkunAlamatRoute
@@ -531,6 +540,7 @@ export interface FileRouteTypes {
     | '/syarat'
     | '/tentang'
     | '/wishlist'
+    | '/akun/affiliate'
     | '/akun/aktivasi-gagal'
     | '/akun/aktivasi-sukses'
     | '/akun/alamat'
@@ -587,6 +597,7 @@ export interface FileRouteTypes {
     | '/syarat'
     | '/tentang'
     | '/wishlist'
+    | '/akun/affiliate'
     | '/akun/aktivasi-gagal'
     | '/akun/aktivasi-sukses'
     | '/akun/alamat'
@@ -644,6 +655,7 @@ export interface FileRouteTypes {
     | '/syarat'
     | '/tentang'
     | '/wishlist'
+    | '/akun/affiliate'
     | '/akun/aktivasi-gagal'
     | '/akun/aktivasi-sukses'
     | '/akun/alamat'
@@ -852,6 +864,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/akun/'
       preLoaderRoute: typeof AkunIndexRouteImport
+      parentRoute: typeof AkunRoute
+    }
+    '/akun/affiliate': {
+      id: '/akun/affiliate'
+      path: '/affiliate'
+      fullPath: '/akun/affiliate'
+      preLoaderRoute: typeof AkunAffiliateRouteImport
       parentRoute: typeof AkunRoute
     }
     '/akun/aktivasi-gagal': {
@@ -1124,6 +1143,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AkunRouteChildren {
+  AkunAffiliateRoute: typeof AkunAffiliateRoute
   AkunAktivasiGagalRoute: typeof AkunAktivasiGagalRoute
   AkunAktivasiSuksesRoute: typeof AkunAktivasiSuksesRoute
   AkunAlamatRoute: typeof AkunAlamatRoute
@@ -1137,6 +1157,7 @@ interface AkunRouteChildren {
 }
 
 const AkunRouteChildren: AkunRouteChildren = {
+  AkunAffiliateRoute: AkunAffiliateRoute,
   AkunAktivasiGagalRoute: AkunAktivasiGagalRoute,
   AkunAktivasiSuksesRoute: AkunAktivasiSuksesRoute,
   AkunAlamatRoute: AkunAlamatRoute,
