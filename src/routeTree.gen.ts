@@ -22,6 +22,7 @@ import { Route as KeranjangRouteImport } from './routes/keranjang'
 import { Route as GudangRouteImport } from './routes/gudang'
 import { Route as FlashsaleRouteImport } from './routes/flashsale'
 import { Route as FavoriteRouteImport } from './routes/favorite'
+import { Route as DeleteAccountRouteImport } from './routes/delete-account'
 import { Route as AkunRouteImport } from './routes/akun'
 import { Route as ActivateRouteImport } from './routes/activate'
 import { Route as IndexRouteImport } from './routes/index'
@@ -129,6 +130,11 @@ const FlashsaleRoute = FlashsaleRouteImport.update({
 const FavoriteRoute = FavoriteRouteImport.update({
   id: '/favorite',
   path: '/favorite',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DeleteAccountRoute = DeleteAccountRouteImport.update({
+  id: '/delete-account',
+  path: '/delete-account',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AkunRoute = AkunRouteImport.update({
@@ -351,6 +357,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/activate': typeof ActivateRoute
   '/akun': typeof AkunRouteWithChildren
+  '/delete-account': typeof DeleteAccountRoute
   '/favorite': typeof FavoriteRoute
   '/flashsale': typeof FlashsaleRoute
   '/gudang': typeof GudangRoute
@@ -408,6 +415,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/activate': typeof ActivateRoute
+  '/delete-account': typeof DeleteAccountRoute
   '/favorite': typeof FavoriteRoute
   '/flashsale': typeof FlashsaleRoute
   '/gudang': typeof GudangRoute
@@ -467,6 +475,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/activate': typeof ActivateRoute
   '/akun': typeof AkunRouteWithChildren
+  '/delete-account': typeof DeleteAccountRoute
   '/favorite': typeof FavoriteRoute
   '/flashsale': typeof FlashsaleRoute
   '/gudang': typeof GudangRoute
@@ -527,6 +536,7 @@ export interface FileRouteTypes {
     | '/'
     | '/activate'
     | '/akun'
+    | '/delete-account'
     | '/favorite'
     | '/flashsale'
     | '/gudang'
@@ -584,6 +594,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/activate'
+    | '/delete-account'
     | '/favorite'
     | '/flashsale'
     | '/gudang'
@@ -642,6 +653,7 @@ export interface FileRouteTypes {
     | '/'
     | '/activate'
     | '/akun'
+    | '/delete-account'
     | '/favorite'
     | '/flashsale'
     | '/gudang'
@@ -701,6 +713,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ActivateRoute: typeof ActivateRoute
   AkunRoute: typeof AkunRouteWithChildren
+  DeleteAccountRoute: typeof DeleteAccountRoute
   FavoriteRoute: typeof FavoriteRoute
   FlashsaleRoute: typeof FlashsaleRoute
   GudangRoute: typeof GudangRoute
@@ -836,6 +849,13 @@ declare module '@tanstack/react-router' {
       path: '/favorite'
       fullPath: '/favorite'
       preLoaderRoute: typeof FavoriteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/delete-account': {
+      id: '/delete-account'
+      path: '/delete-account'
+      fullPath: '/delete-account'
+      preLoaderRoute: typeof DeleteAccountRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/akun': {
@@ -1176,6 +1196,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ActivateRoute: ActivateRoute,
   AkunRoute: AkunRouteWithChildren,
+  DeleteAccountRoute: DeleteAccountRoute,
   FavoriteRoute: FavoriteRoute,
   FlashsaleRoute: FlashsaleRoute,
   GudangRoute: GudangRoute,
