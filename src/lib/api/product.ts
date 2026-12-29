@@ -447,7 +447,7 @@ export function transformProductToCard(
     price: originalPrice || 0, // Keep original price
     originalPrice: discountPercent ? (originalPrice ?? undefined) : undefined,
     discountPercent,
-    discountedPrice: discountedPrice, // Add discounted price field
+    discountedPrice: discountedPrice ?? undefined, // Keep the optional card field free of null
     image,
     warehouse: warehouseName || "Gudang Utama",
     category: product.category_name || "Umum",

@@ -29,7 +29,8 @@ export const Route = createFileRoute("/sitemap/xml")({
       // Fetch products (last 100)
       const productsResponse = await fetchProducts({ per_page: 100, page: 1 });
       productsResponse.data.forEach((product) => {
-        urls.push(`${SITE_URL}/produk/${product.slug}`);
+        // The product detail route resolves its path segment with fetchProductById.
+        urls.push(`${SITE_URL}/produk/${product.id}`);
       });
     } catch (error) {
       console.error("Failed to fetch products for sitemap:", error);
