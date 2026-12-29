@@ -6,6 +6,8 @@ import { Breadcrumbs } from "@/components/common/Breadcrumbs";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { useCustomerLocation } from "@/store/customer-location";
 import { useCheckout } from "@/store/checkout";
+import { useCart } from "@/store/cart";
+import { trackAddShippingInfo, toGA4CartItem, wasSessionEventTracked, markSessionEventTracked, type GA4Item } from "@/lib/gtm";
 import { AddressModal } from "@/components/account/AddressModal";
 
 export const Route = createFileRoute("/checkout/alamat")({
@@ -16,6 +18,7 @@ export const Route = createFileRoute("/checkout/alamat")({
 function AddressPickerPage() {
   const { locations, isLoading, selectedLocation, setSelectedLocation, refreshLocations } = useCustomerLocation();
   const checkout = useCheckout();
+  const cart = useCart();
   const navigate = useNavigate();
   const [selectedId, setSelectedId] = useState(selectedLocation?.id || "");
   const [modalOpen, setModalOpen] = useState(false);
@@ -35,6 +38,27 @@ function AddressPickerPage() {
         isPrimary: selected.is_default,
       });
     }
+
+    // GA4 add_shipping_info — user confirmed the shipping address.
+    // Deduped per checkout session (same flag used on /checkout); no PII sent.
+    if (!wasSessionEventTracked("add_shipping_info")) {
+      markSessionEventTracked("add_shipping_info");
+      const items: GA4Item[] = checkout.buyNowItem
+        ? [{
+            item_id: checkout.buyNowItem.variantId || checkout.buyNowItem.productId,
+            item_name: checkout.buyNowItem.name,
+            item_variant: checkout.buyNowItem.variantName,
+            price: checkout.buyNowItem.discountedPrice ?? checkout.buyNowItem.price,
+            quantity: checkout.buyNowItem.qty,
+          }]
+        : cart.selectedGroups.flatMap((g) => g.selectedItems).map(toGA4CartItem);
+      trackAddShippingInfo({
+        value: items.reduce((s, i) => s + (i.price ?? 0) * (i.quantity ?? 1), 0),
+        shipping_tier: checkout.mode === "dikirim" ? "Dikirim" : "Diambil di Toko",
+        items,
+      });
+    }
+
     navigate({ to: "/checkout" });
   };
 

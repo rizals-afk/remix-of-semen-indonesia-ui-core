@@ -18,6 +18,7 @@ import { fetchBranchById } from "@/lib/api/warehouse";
 import { toast } from "sonner";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { getCurrentUser } from "@/lib/auth";
+import { trackAddPaymentInfo, trackAddShippingInfo, toGA4CartItem, wasSessionEventTracked, markSessionEventTracked } from "@/lib/gtm";
 
 export const Route = createFileRoute("/checkout/")({
   head: () => ({ meta: [{ title: "Checkout — BahanMaterial.com" }] }),
@@ -520,6 +521,20 @@ function CheckoutPage() {
   const discount = totalCalculatedDiscount;
   const total = originalSubtotal + subtotalShipping - discount;
 
+  // GA4 add_shipping_info — fires once per checkout session (sessionStorage
+  // dedup, cleared when leaving /checkout/*) at the first shipping
+  // confirmation: fulfillment-mode selection, address confirmation, or order
+  // submission as fallback. No address/PII fields are sent.
+  const fireAddShippingInfo = (tier: string) => {
+    if (wasSessionEventTracked("add_shipping_info")) return;
+    markSessionEventTracked("add_shipping_info");
+    trackAddShippingInfo({
+      value: total,
+      shipping_tier: tier,
+      items: groups.flatMap((g) => g.selectedItems).map(toGA4CartItem),
+    });
+  };
+
   const submit = async () => {
     const selectedLocation = customerLocation.selectedLocation;
     if (!selectedLocation) {
@@ -809,6 +824,11 @@ function CheckoutPage() {
         total: originalSubtotal + originalShipping - discount, // Final total with discount
       });
 
+      // GA4 add_shipping_info fallback — covers users who never explicitly
+      // re-confirmed shipping (default address + auto-calculated ongkir).
+      // Skipped when an earlier shipping confirmation already fired.
+      fireAddShippingInfo(checkout.mode === "dikirim" ? "Dikirim" : "Diambil di Toko");
+
       console.log("[Checkout] Order created successfully");
 
       // Clear buyNowItem after successful order
@@ -1070,6 +1090,8 @@ function CheckoutPage() {
                   onClick={() => {
                     checkout.setMode("dikirim");
                     checkout.setCod(false);
+                    // GA4 add_shipping_info — user confirmed shipping method.
+                    fireAddShippingInfo("Dikirim");
                     // Reset states to 'initial' to indicate recalculation is needed
                     // Don't reset calculatedShippingFees to preserve calculated values if available
                     setShippingStates({});
@@ -1085,6 +1107,8 @@ function CheckoutPage() {
                   active={checkout.mode === "diambil"}
                   onClick={() => {
                     checkout.setMode("diambil");
+                    // GA4 add_shipping_info — user confirmed pickup fulfillment.
+                    fireAddShippingInfo("Diambil di Toko");
                     // Reset states to 'initial' when switching to diambil mode
                     // Don't reset calculatedShippingFees to preserve calculated values for when switching back
                     setShippingStates({});
@@ -1104,7 +1128,20 @@ function CheckoutPage() {
                 <h2 className="text-base font-bold text-foreground">Metode Pembayaran</h2>
                 <div className="mt-3 flex items-center justify-between rounded-md border border-border px-4 py-3">
                   <span className="text-sm font-semibold text-foreground">COD (Cash On Delivery)</span>
-                  <Switch checked={checkout.cod} onCheckedChange={checkout.setCod} />
+                  <Switch
+                    checked={checkout.cod}
+                    onCheckedChange={(checked) => {
+                      checkout.setCod(checked);
+                      // GA4 add_payment_info — COD is the payment method chosen
+                      // here. Deduped per checkout session so toggling the
+                      // switch repeatedly doesn't re-fire the same selection.
+                      if (checked && !wasSessionEventTracked("add_payment_info:COD")) {
+                        markSessionEventTracked("add_payment_info:COD");
+                        const items = groups.flatMap((g) => g.selectedItems).map(toGA4CartItem);
+                        trackAddPaymentInfo({ value: total, payment_type: "COD", items });
+                      }
+                    }}
+                  />
                 </div>
               </div>
             ) : null}

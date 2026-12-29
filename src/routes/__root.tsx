@@ -17,6 +17,7 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, useRef, type ReactNode } from "react";
 import { useTrackVisit } from "@/hooks/useTrackVisit";
+import { trackPageView, clearSessionEvents } from "@/lib/gtm";
 
 import appCss from "../styles.css?url";
 import faviconUrl from "../assets/favicon.ico?url";
@@ -103,6 +104,14 @@ function RootShell({ children }: { children: ReactNode }) {
         <HeadContent />
       </head>
       <body>
+        <noscript>
+          <iframe
+            src="https://www.googletagmanager.com/ns.html?id=GTM-5H74LM3L"
+            height="0"
+            width="0"
+            style={{ display: "none", visibility: "hidden" }}
+          />
+        </noscript>
         {children}
         <Scripts />
       </body>
@@ -120,9 +129,28 @@ function CheckoutRouteWatcher() {
     if (wasInCheckoutRef.current && !inCheckout) {
       setVouchers([]);
       clearCalculatedDiscounts();
+      // Reset session-scoped funnel event flags so the next checkout
+      // session can track add_shipping_info / add_payment_info again.
+      clearSessionEvents();
     }
     wasInCheckoutRef.current = inCheckout;
   }, [pathname, setVouchers, clearCalculatedDiscounts]);
+
+  return null;
+}
+
+/**
+ * Fires a GA4 `page_view` dataLayer event on every client-side navigation.
+ * Runs only in the browser (useEffect), so SSR never emits page views.
+ * NOTE: if the GTM/GA4 config tag also has automatic page_view enabled,
+ * coordinate with Marketing to disable it there to avoid duplicates.
+ */
+function PageViewTracker() {
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+
+  useEffect(() => {
+    trackPageView({ page_path: pathname });
+  }, [pathname]);
 
   return null;
 }
@@ -140,6 +168,7 @@ function RootComponent() {
               <CartProvider>
                 <CheckoutProvider>
                   <CheckoutRouteWatcher />
+                  <PageViewTracker />
                   {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
                   <Outlet />
                   <Toaster richColors position="top-center" />

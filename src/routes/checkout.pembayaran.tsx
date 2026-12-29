@@ -7,6 +7,7 @@ import { PAYMENT_METHODS, type PaymentMethod } from "@/data/shopping";
 import { useCart } from "@/store/cart";
 import { useCheckout } from "@/store/checkout";
 import { formatRupiah } from "@/lib/format";
+import { trackAddPaymentInfo, toGA4CartItem, wasSessionEventTracked, markSessionEventTracked } from "@/lib/gtm";
 
 export const Route = createFileRoute("/checkout/pembayaran")({
   head: () => ({ meta: [{ title: "Metode Pembayaran — BahanMaterial.com" }] }),
@@ -132,7 +133,18 @@ function PaymentMethodPage() {
                               <button
                                 key={m.id}
                                 type="button"
-                                onClick={() => checkout.setPayment(m)}
+                                onClick={() => {
+                                  checkout.setPayment(m);
+                                  // GA4 add_payment_info — payment method selected.
+                                  // Deduped per method per checkout session so
+                                  // re-clicking the same method doesn't re-fire.
+                                  const dedupKey = `add_payment_info:${m.name}`;
+                                  if (!wasSessionEventTracked(dedupKey)) {
+                                    markSessionEventTracked(dedupKey);
+                                    const items = groups.flatMap((g) => g.selectedItems).map(toGA4CartItem);
+                                    trackAddPaymentInfo({ value: total, payment_type: m.name, items });
+                                  }
+                                }}
                                 className={"flex w-full items-center justify-between px-4 py-3 text-left text-sm " + (selected ? "bg-primary-soft/30" : "hover:bg-muted")}
                               >
                                 <span className="font-medium text-foreground">{m.name}</span>

@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { DEMO_CART, type CartProduct } from "@/data/shopping";
 import { fetchCart, addToCart, fetchCartCount, updateCartQuantity, deleteCartItem, type CartItem } from "@/lib/api/cart";
+import { trackAddToCart, trackRemoveFromCart, toGA4CartItem } from "@/lib/gtm";
 import { getToken } from "@/lib/auth";
 import { toast } from "sonner";
 import { useUser } from "./user";
@@ -225,6 +226,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
         console.error("Failed to add item to cart via API:", error);
       }
     }
+
+    // GA4 add_to_cart — fires after the item is in the cart (local state is
+    // the source of truth for the UI; API failure is non-blocking by design).
+    const unitPrice = item.discountedPrice ?? item.price;
+    trackAddToCart({
+      value: unitPrice * item.qty,
+      items: [toGA4CartItem(item)],
+    });
   }, [refreshCartCount]);
 
   const removeItem = useCallback(async (id: string) => {
@@ -235,15 +244,25 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setDeletingIds((prev) => new Set(prev).add(id));
     const previousItems = items;
     const previousCartCount = cartCount;
-    const removedQty = items.find((p) => p.id === id)?.qty ?? 0;
+    const removedItem = items.find((p) => p.id === id);
+    const removedQty = removedItem?.qty ?? 0;
     setItems((prev) => prev.filter((p) => p.id !== id));
     setCartCount((prev) => Math.max(0, prev - removedQty));
     setSelectedIds((s) => { const n = new Set(s); n.delete(id); return n; });
+
+    const trackRemoval = () => {
+      if (!removedItem) return;
+      trackRemoveFromCart({
+        value: (removedItem.discountedPrice ?? removedItem.price) * removedItem.qty,
+        items: [toGA4CartItem(removedItem)],
+      });
+    };
 
     // Call API if authenticated
     if (token && !isNaN(cartId)) {
       try {
         await deleteCartItem(cartId);
+        trackRemoval();
         // Refresh cart count after successful delete
         await refreshCartCount();
       } catch (error) {
@@ -257,6 +276,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         setDeletingIds((prev) => { const n = new Set(prev); n.delete(id); return n; });
       }
     } else {
+      trackRemoval();
       setDeletingIds((prev) => { const n = new Set(prev); n.delete(id); return n; });
     }
   }, [items, cartCount, refreshCartCount]);
@@ -343,6 +363,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
         toast.error("Gagal menghapus item. Silakan coba lagi.");
         return;
       }
+    }
+
+    // GA4 remove_from_cart — one event covering all removed lines
+    if (selectedItems.length > 0) {
+      trackRemoveFromCart({
+        value: selectedItems.reduce((s, p) => s + (p.discountedPrice ?? p.price) * p.qty, 0),
+        items: selectedItems.map(toGA4CartItem),
+      });
     }
 
     // Update local state

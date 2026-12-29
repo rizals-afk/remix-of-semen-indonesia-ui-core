@@ -9,6 +9,7 @@ import { fetchTrxById, cancelTrx, markTrxDone, generateSnapToken, type Trx } fro
 import { createPayment } from "@/lib/api/payment";
 import { toast } from "sonner";
 import { loadMidtransSnap } from "@/lib/midtrans";
+import { trackAddPaymentInfo, trackPurchase, type GA4Item } from "@/lib/gtm";
 import alamatPengirimanIcon from "@/assets/transaksi/Alamat_Pengiriman.png";
 import { CancelOrderDialog } from "@/components/account/CancelOrderDialog";
 import { ConfirmReceivedDialog } from "@/components/account/ConfirmReceivedDialog";
@@ -115,6 +116,27 @@ function bannerFor(trx: Trx): BannerCopy {
         tone: "destructive",
       };
   }
+}
+
+/** Map trx lines to GA4 items using the same discounted unit price shown on the page. */
+function trxToGA4Items(trx: Trx): GA4Item[] {
+  return trx.lines.map((line) => {
+    const qty = typeof line.qty === 'string' ? parseFloat(line.qty) : line.qty;
+    const price = typeof line.price === 'string' ? parseFloat(line.price) : line.price;
+    const lineVoucher = trx.voucher_lines?.find(
+      (vl) => vl.trx_line_id === line.id || vl.trx_line_id === line.trx_line_id
+    );
+    const unitDiscount = lineVoucher
+      ? (typeof lineVoucher.amount === 'string' ? parseFloat(lineVoucher.amount) : lineVoucher.amount) / qty
+      : 0;
+    return {
+      item_id: line.product?.sku || String(line.product_id),
+      item_name: line.product?.name || "Produk",
+      item_variant: line.product_variant?.variant_name,
+      price: price - unitDiscount,
+      quantity: qty,
+    };
+  });
 }
 
 function OrderDetailPage() {
@@ -493,6 +515,7 @@ function DetailActions({ trx, onRefresh }: { trx: Trx; onRefresh: () => Promise<
   const [isReviewOpen, setIsReviewOpen] = useState(false);
   const [isBuyingAgain, setIsBuyingAgain] = useState(false);
   const paymentCreatedRef = useRef(false);
+  const paymentInfoSentRef = useRef(false);
 
   const handleCancel = async (reason: string) => {
     if (!reason) {
@@ -623,6 +646,7 @@ function DetailActions({ trx, onRefresh }: { trx: Trx; onRefresh: () => Promise<
     console.log("handlePayment called");
     setIsProcessingPayment(true);
     paymentCreatedRef.current = false; // Reset payment created flag
+    paymentInfoSentRef.current = false; // Reset GA4 payment-info flag
     try {
       // Generate Snap token first — its redirect_url reveals which
       // Midtrans environment (production vs sandbox) the backend used.
@@ -671,17 +695,59 @@ function DetailActions({ trx, onRefresh }: { trx: Trx; onRefresh: () => Promise<
       // Reset loading state before opening Snap popup
       setIsProcessingPayment(false);
 
+      // GA4 add_payment_info — fired from the Snap callbacks below, where the
+      // customer has actually confirmed a payment method. The Snap result's
+      // payment_type carries the real instrument (va/bank_transfer/qris/...);
+      // falls back to "midtrans" when absent. Fired at most once per Snap
+      // session so onPending→onSuccess can't double-fire.
+      const fireAddPaymentInfo = (result: any) => {
+        if (paymentInfoSentRef.current || trx.trx_type !== "order") return;
+        paymentInfoSentRef.current = true;
+        const items = trxToGA4Items(trx);
+        trackAddPaymentInfo({
+          value: items.reduce((s, i) => s + (i.price ?? 0) * (i.quantity ?? 1), 0),
+          payment_type: result?.payment_type || "midtrans",
+          items,
+        });
+      };
+
       console.log("Opening Snap popup...");
       // Open Snap popup
       (window as any).snap.pay(response.token, {
         onSuccess: async (result: any) => {
           console.log("Snap onSuccess:", result);
           toast.success("Pembayaran berhasil");
+          fireAddPaymentInfo(result);
+
+          // GA4 purchase — fires only on Snap-confirmed success, deduplicated
+          // per transaction code (localStorage) so refreshes/revisits can't
+          // re-trigger it. Pending payments (VA etc.) do NOT fire purchase.
+          if (trx.trx_type === "order") {
+            const items = trxToGA4Items(trx);
+            // GA4 `value` = total item value EXCLUDING shipping and tax.
+            // Computed from the same items array so value == Σ price×qty.
+            const itemValue = items.reduce((s, i) => s + (i.price ?? 0) * (i.quantity ?? 1), 0);
+            const coupon = trx.voucher_lines
+              ?.map((vl) => vl.voucher?.code || vl.voucher?.name)
+              .filter(Boolean)
+              .join(",");
+            trackPurchase({
+              transaction_id: trx.code,
+              value: itemValue,
+              shipping: typeof trx.shipping_cost === 'string' ? parseFloat(trx.shipping_cost) : trx.shipping_cost,
+              ...(coupon ? { coupon } : {}),
+              items,
+            });
+          }
+
           await onRefresh();
         },
         onPending: async (result: any) => {
           console.log("Snap onPending:", result);
           toast.success("Pembayaran diproses");
+          // Payment method confirmed but not yet settled — track
+          // add_payment_info only; purchase waits for confirmed success.
+          fireAddPaymentInfo(result);
           await onRefresh();
         },
         onError: (result: any) => {

@@ -1,6 +1,7 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { Search } from "lucide-react";
 import { useState, useEffect } from "react";
+import { trackSearch } from "@/lib/gtm";
 
 interface SearchBarProps {
   placeholder?: string;
@@ -37,9 +38,11 @@ export function SearchBar({
       role="search"
       onSubmit={(e) => {
         e.preventDefault();
+        const term = q.trim();
+        if (term) trackSearch({ search_term: term });
         navigate({ 
           to: "/produk", 
-          search: q ? { q } : undefined 
+          search: term ? { q: term } : undefined 
         });
       }}
       className={`flex w-full items-stretch overflow-hidden rounded-md border border-border bg-background ${className}`}

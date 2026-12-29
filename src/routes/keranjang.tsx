@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 
 import { ShoppingCart } from "lucide-react";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 import { Checkbox } from "@/components/ui/checkbox";
 
@@ -15,6 +15,7 @@ import { useCart } from "@/store/cart";
 import { useCheckout } from "@/store/checkout";
 
 import { formatRupiah } from "@/lib/format";
+import { trackViewCart, trackBeginCheckout, toGA4CartItem } from "@/lib/gtm";
 
 import { getCurrentUserFromStorage } from "@/lib/auth";
 
@@ -79,6 +80,18 @@ function CartPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
 
   }, []);
+
+  // GA4 view_cart — fires once per cart-page visit, after cart data loads.
+  const viewCartFiredRef = useRef(false);
+  useEffect(() => {
+    if (viewCartFiredRef.current || cart.items.length === 0) return;
+    viewCartFiredRef.current = true;
+    trackViewCart({
+      value: cart.items.reduce((s, i) => s + (i.discountedPrice ?? i.price) * i.qty, 0),
+      items: cart.items.map(toGA4CartItem),
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cart.items.length]);
 
 
 
@@ -226,6 +239,14 @@ function CartPage() {
                   const selectedIds = Array.from(cart.selectedIds);
                   checkout.setSelectedCartIds(selectedIds);
                   console.log("[Cart] Selected cart IDs stored for checkout:", selectedIds);
+
+                  // GA4 begin_checkout — only the selected cart items are checked out
+                  const checkoutItems = cart.items.filter((item) => cart.selectedIds.has(item.id));
+                  trackBeginCheckout({
+                    value: checkoutItems.reduce((s, i) => s + (i.discountedPrice ?? i.price) * i.qty, 0),
+                    items: checkoutItems.map(toGA4CartItem),
+                  });
+
                   navigate({ to: "/checkout" });
                 }}
 

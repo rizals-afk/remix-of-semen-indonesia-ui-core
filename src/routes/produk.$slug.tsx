@@ -3,7 +3,7 @@ import { Bookmark, Heart, MapPin, Share2, Star, Truck, Building2, Loader2 } from
 import { useCart } from "@/store/cart";
 import { useWarehouse } from "@/store/warehouse";
 import { useCheckout } from "@/store/checkout";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { Breadcrumbs } from "@/components/common/Breadcrumbs";
 import { Pagination } from "@/components/common/Pagination";
@@ -27,6 +27,7 @@ import { getToken } from "@/lib/auth";
 import { getUserLocation, type UserLocation } from "@/lib/location";
 import { fetchTrxReviews } from "@/lib/api/review";
 import { fetchVouchers, type Voucher } from "@/lib/api/voucher";
+import { trackViewItem, trackBeginCheckout } from "@/lib/gtm";
 import { z } from "zod";
 
 const searchSchema = z.object({
@@ -66,6 +67,7 @@ function ProductDetailPage() {
   const [isFavourited, setIsFavourited] = useState(false);
   const [isTogglingFavourite, setIsTogglingFavourite] = useState(false);
   const [userLocation, setUserLocation] = useState<UserLocation | null>(null);
+  const lastViewItemKeyRef = useRef<string>("");
   const cart = useCart();
   const navigate = useNavigate();
   const { setSelectedWarehouse: setHeaderWarehouse } = useWarehouse();
@@ -261,6 +263,29 @@ function ProductDetailPage() {
   // Use discounted price for cart and checkout operations
   const finalPrice = discountedPrice;
 
+  // GA4 view_item — fires once product data, selected variant, selected
+  // branch and the branch-specific price are all available. Re-fires when
+  // the user switches variant or warehouse (the item effectively changes).
+  useEffect(() => {
+    if (!product || price == null || finalPrice == null) return;
+    const key = `${product.id}|${selectedVariantId}|${selectedBranchId}`;
+    if (lastViewItemKeyRef.current === key) return;
+    lastViewItemKeyRef.current = key;
+    trackViewItem({
+      value: finalPrice,
+      items: [{
+        item_id: selectedVariant?.sku || product.sku || product.id,
+        item_name: product.name,
+        item_category: product.category?.name || product.category_name,
+        item_brand: product.brand?.name || product.brand_name,
+        item_variant: selectedVariant?.variant_name || selectedVariant?.name,
+        price: finalPrice,
+        quantity: qty,
+      }],
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [product?.id, selectedVariantId, selectedBranchId, price, finalPrice]);
+
   // Check if selected variant has a pricelist for the selected branch
   const hasPrice = selectedVariant?.pricelists?.some(p => p.branch_id === selectedBranchId) ?? false;
   const subTotal = (hasPrice && discountedPrice) ? qty * discountedPrice : 0;
@@ -372,6 +397,20 @@ function ProductDetailPage() {
       branch_longitude: selectedWarehouse?.long,
       voucherId: finalVoucherId,
       stock,
+    });
+
+    // GA4 begin_checkout — Buy Now flow checks out this single item.
+    trackBeginCheckout({
+      value: (discountedPrice ?? 0) * qty,
+      items: [{
+        item_id: selectedVariant?.sku || product.sku || product.id,
+        item_name: product.name,
+        item_category: product.category?.name || product.category_name,
+        item_brand: product.brand?.name || product.brand_name,
+        item_variant: selectedVariant?.variant_name || selectedVariant?.name,
+        price: discountedPrice ?? undefined,
+        quantity: qty,
+      }],
     });
 
     // Navigate directly to checkout

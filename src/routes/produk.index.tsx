@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState, useEffect, useRef } from "react";
 import { z } from "zod";
 import { Breadcrumbs } from "@/components/common/Breadcrumbs";
 import { Pagination } from "@/components/common/Pagination";
@@ -14,6 +14,7 @@ import type { CategoryNode } from "@/lib/api/product-category";
 import type { Brand } from "@/lib/api/brand";
 import { useWarehouse } from "@/store/warehouse";
 import { getCurrentUserFromStorage } from "@/lib/auth";
+import { trackViewItemList } from "@/lib/gtm";
 
 const searchSchema = z.object({
   q: z.string().optional(),
@@ -76,6 +77,7 @@ function ProductListingPage() {
   const [selectedBrands, setSelectedBrands] = useState<string[]>(
     brand_id ? brand_id.split(",").filter(Boolean) : []
   );
+  const lastItemListKeyRef = useRef<string>("");
 
   // Fetch categories on mount
   useEffect(() => {
@@ -155,6 +157,26 @@ function ProductListingPage() {
 
     loadProducts();
   }, [page, category, selectedWarehouse, q, sort, min_price, max_price, brand_id, urlBranchId]);
+
+  // GA4 view_item_list — fires once per distinct result set (page/filter/query change).
+  useEffect(() => {
+    if (loading || products.length === 0) return;
+    const key = `${page}|${q}|${category ?? ""}|${brand_id ?? ""}|${min_price ?? ""}|${max_price ?? ""}|${products[0]?.id}|${products[products.length - 1]?.id}`;
+    if (lastItemListKeyRef.current === key) return;
+    lastItemListKeyRef.current = key;
+    trackViewItemList({
+      item_list_id: "product_listing",
+      item_list_name: q ? `Pencarian: ${q}` : "Semua Produk",
+      items: products.map((p: any, index: number) => ({
+        item_id: p.sku || p.id,
+        item_name: p.name,
+        item_category: p.category,
+        item_brand: p.brand,
+        price: p.discountedPrice ?? p.price,
+        index: (page - 1) * PAGE_SIZE + index,
+      })),
+    });
+  }, [products, loading, page, q, category, brand_id, min_price, max_price]);
 
   // Sync URL category to local state when URL changes
   useEffect(() => {
