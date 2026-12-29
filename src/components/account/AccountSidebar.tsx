@@ -44,7 +44,8 @@ const GROUPS: MenuGroup[] = [
   {
     title: "Aktivitas Saya",
     items: [
-      { to: "/akun/affiliate", label: "Affiliate", icon: Users },
+      // Affiliate feature is commented out on main — uncomment together with src/routes/akun.affiliate.tsx on the feature branch.
+      // { to: "/akun/affiliate", label: "Affiliate", icon: Users },
       { to: "/akun/notifikasi", label: "Notifikasi", icon: Bell },
       { to: "/favorite", label: "Produk Favorit", icon: Heart },
     ],
